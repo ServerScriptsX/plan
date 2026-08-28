@@ -5,6 +5,7 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 3000,
+    // Keep the dev proxy aligned with the backend's default PORT.
     proxy: {
       '/simulate': 'http://127.0.0.1:8005',
       '/compare': 'http://127.0.0.1:8005',

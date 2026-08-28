@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Play, Sliders, Zap, Database, ShieldAlert, BarChart2 } from 'lucide-react';
+import { Play, Activity, Radio, CloudRain, Swords, Database, Gauge, Settings2, Zap } from 'lucide-react';
 import StrategyForm from './components/StrategyForm';
 import ResultsChart from './components/ResultsChart';
 import StatsBanner from './components/StatsBanner';
@@ -13,6 +13,7 @@ import AlternativesTable from './components/AlternativesTable';
 import DriverSelector from './components/DriverSelector';
 import DriverImpactChart from './components/DriverImpactChart';
 import RaceSimulatorTab from './components/RaceSimulatorTab';
+import FastF1Telemetry from './components/FastF1Telemetry';
 
 const DEFAULT_STRATEGY_A = {
   driver_id: 'generic',
@@ -103,7 +104,7 @@ export default function App() {
         setServerWaking(false);
       }
       // Load initial data after health check attempt completes
-      await Promise.all([fetchCalibration(), fetchTracks(), fetchDrivers()]);
+      await Promise.all([fetchTracks(), fetchDrivers()]);
     };
     wakeServerAndLoad();
   }, []);
@@ -148,9 +149,9 @@ export default function App() {
     }
   };
 
-  const fetchCalibration = async () => {
+  const fetchCalibration = async (trackId = selectedTrackId) => {
     try {
-      const res = await fetch(`${API_BASE}/fastf1/calibrate`);
+      const res = await fetch(`${API_BASE}/fastf1/calibrate?track_id=${encodeURIComponent(trackId)}`);
       if (res.ok) {
         const text = await res.text();
         if (text && text.trim().length > 0) {
@@ -161,6 +162,10 @@ export default function App() {
       console.warn("FastF1 calibration fetch skipped/fallback used:", err);
     }
   };
+
+  useEffect(() => {
+    fetchCalibration(selectedTrackId);
+  }, [selectedTrackId]);
 
   const safeFetchJson = async (url, payload) => {
     let response;
@@ -303,60 +308,80 @@ export default function App() {
       )}
       {/* App Header */}
       <header className="app-header">
-        <div className="brand">
+        <div className="header-main">
+          <div className="brand">
           <div className="logo-badge">F1</div>
           <div className="brand-text">
             <h1>Apex Strategy v4</h1>
             <p>v4 • MCTS Engine • Driver Profiles • Realism Layer {tracks[selectedTrackId] ? `• ${tracks[selectedTrackId].name}` : ''}</p>
           </div>
+          </div>
+          <div className="header-status"><span className="status-dot"></span> Engine online <span className="status-divider"></span> {tracks[selectedTrackId]?.name || 'Loading circuit'}</div>
         </div>
 
-        <div className="mode-toggle">
+        <div className="top-track-picker">
+          <label htmlFor="top-track-select">Race circuit</label>
+          <select
+            id="top-track-select"
+            value={tracks[selectedTrackId] ? selectedTrackId : ''}
+            onChange={(event) => handleSelectTrack(event.target.value)}
+            disabled={Object.keys(tracks).length === 0}
+          >
+            {Object.keys(tracks).length === 0 && <option value="">Loading circuits...</option>}
+            {Object.entries(tracks).map(([trackId, track]) => (
+              <option key={trackId} value={trackId}>{track.name}</option>
+            ))}
+          </select>
+        </div>
+
+        <div className="header-controls">
+        <div className="mode-toggle" role="tablist" aria-label="Analysis views">
           <button
             className={`mode-btn ${viewTab === 'sim' ? 'active' : ''}`}
             onClick={() => { setViewTab('sim'); setMode('single'); }}
           >
-            Simulator
+            <Activity size={15} /> Simulator
           </button>
           <button
             className={`mode-btn ${viewTab === 'sc' ? 'active' : ''}`}
             onClick={() => { setViewTab('sc'); setMode('compare'); }}
           >
-            Safety Car
+            <Radio size={15} /> Safety Car
           </button>
           <button
             className={`mode-btn ${viewTab === 'racesim' ? 'active' : ''}`}
             onClick={() => setViewTab('racesim')}
           >
-            Race Sim (MCTS)
+            <Gauge size={15} /> Race Sim
           </button>
-          <button className="demo-btn" onClick={handleRunDemo} disabled={loading}>
-            ▶ Run Demo Scenario
-          </button>
-            <button
+          <button
               className={`mode-btn ${viewTab === 'weather' ? 'active' : ''}`}
               onClick={() => { setViewTab('weather'); setMode('single'); }}
             >
-              Weather
+              <CloudRain size={15} /> Weather
             </button>
             <button
               className={`mode-btn ${viewTab === 'undercut' ? 'active' : ''}`}
               onClick={() => setViewTab('undercut')}
             >
-              Undercut Battle
+              <Swords size={15} /> Undercut
             </button>
             <button
               className={`mode-btn ${viewTab === 'fastf1' ? 'active' : ''}`}
               onClick={() => setViewTab('fastf1')}
             >
-              FastF1
+              <Database size={15} /> FastF1
             </button>
             <button
               className={`mode-btn ${viewTab === 'optimize' ? 'active' : ''}`}
               onClick={() => setViewTab('optimize')}
             >
-              Optimize
+              <Settings2 size={15} /> Optimize
             </button>
+          </div>
+          <button className="demo-btn" onClick={handleRunDemo} disabled={loading}>
+            <Play size={14} fill="currentColor" /> Demo Run
+          </button>
           </div>
       </header>
 
@@ -378,7 +403,7 @@ export default function App() {
       )}
 
       {/* Track Selector */}
-      {['sim', 'sc', 'weather'].includes(viewTab) && (
+      {['sim', 'sc', 'weather', 'fastf1'].includes(viewTab) && (
         <TrackSelector 
           tracks={tracks} 
           selectedTrackId={selectedTrackId} 
@@ -390,7 +415,13 @@ export default function App() {
       <main className="dashboard-grid">
         {/* Left Sidebar */}
         <div className="sidebar">
-          {viewTab === 'undercut' ? (
+          {viewTab === 'fastf1' ? (
+            <DriverSelector
+              drivers={drivers}
+              selectedDriver={strategyA.driver_id}
+              onSelectDriver={(driver) => setStrategyA(prev => ({ ...prev, driver_id: driver }))}
+            />
+          ) : viewTab === 'undercut' ? (
             <div className="card">
               <div className="card-title">
                 <Zap size={18} style={{ color: '#06b6d4' }} />
@@ -587,6 +618,12 @@ export default function App() {
                 </>
               )}
             </>
+          ) : viewTab === 'fastf1' ? (
+            <FastF1Telemetry
+              API_BASE={API_BASE}
+              trackId={selectedTrackId}
+              driverId={strategyA.driver_id}
+            />
           ) : viewTab === 'racesim' ? (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#9ca3af' }}>
               MCTS Re-Optimization Panel Active (Left Sidebar)

@@ -3,7 +3,7 @@ from tracks import get_track, list_tracks, TRACKS
 
 def test_list_tracks():
     tracks = list_tracks()
-    assert len(tracks) == 5
+    assert len(tracks) >= 12
     assert "bahrain" in tracks
     assert "monaco" in tracks
 

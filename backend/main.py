@@ -13,7 +13,7 @@ from simulator import (
     simulate_strategy_vectorized, summarize_simulation, compare_strategies,
     analyze_undercut_curve, DEFAULT_COMPOUNDS
 )
-from fastf1_calibrator import load_and_calibrate_fastf1
+from fastf1_calibrator import load_and_calibrate_fastf1, load_fastest_lap_telemetry
 from tracks import TRACKS, get_track
 from drivers import DRIVER_PROFILES, get_driver
 from optimizer import optimize_strategy
@@ -37,7 +37,7 @@ app.add_middleware(
 )
 
 def resolve_track_params(input_data: StrategyInput) -> Dict[str, Any]:
-    data = input_data.dict()
+    data = input_data.model_dump()
     if input_data.track_id:
         try:
             track = get_track(input_data.track_id)
@@ -220,9 +220,18 @@ def undercut_analysis_endpoint(input_data: UndercutInput):
     }
 
 @app.get("/fastf1/calibrate")
-def fastf1_calibrate_endpoint(year: int = 2023, grand_prix: str = "Bahrain", session_type: str = "R"):
-    calibration = load_and_calibrate_fastf1(year=year, grand_prix=grand_prix, session_type=session_type)
+def fastf1_calibrate_endpoint(year: int = 2023, grand_prix: str = "Bahrain", session_type: str = "R", track_id: str = None):
+    calibration = load_and_calibrate_fastf1(year=year, grand_prix=grand_prix, session_type=session_type, track_id=track_id)
     return calibration
+
+@app.get("/fastf1/track-position")
+def fastf1_track_position_endpoint(year: int = 2023, track_id: str = "bahrain", driver_id: str = "ver"):
+    try:
+        return load_fastest_lap_telemetry(year=year, track_id=track_id, driver_id=driver_id)
+    except (ValueError, KeyError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"FastF1 telemetry unavailable: {exc}")
 
 
 

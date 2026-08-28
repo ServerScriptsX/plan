@@ -4,33 +4,36 @@ import { Database, CheckCircle2, ShieldCheck } from 'lucide-react';
 export default function FastF1Banner({ calibrationData, simMeanTime }) {
   if (!calibrationData) return null;
 
-  const actualTime = calibrationData.validation_actual_winner_time_seconds || 5635.8;
-  const actualFormatted = `${Math.floor(actualTime / 3600)}h ${Math.floor((actualTime % 3600) / 60)}m ${(actualTime % 60).toFixed(1)}s`;
+  const actualTime = calibrationData.validation_actual_winner_time_seconds;
+  const actualFormatted = actualTime
+    ? `${Math.floor(actualTime / 3600)}h ${Math.floor((actualTime % 3600) / 60)}m ${(actualTime % 60).toFixed(1)}s`
+    : 'Track reference unavailable';
   
   const simFormatted = simMeanTime 
     ? `${Math.floor(simMeanTime / 3600)}h ${Math.floor((simMeanTime % 3600) / 60)}m ${(simMeanTime % 60).toFixed(1)}s`
     : '--';
 
-  const diffSeconds = simMeanTime ? Math.abs(simMeanTime - actualTime).toFixed(1) : null;
+  const diffSeconds = simMeanTime && actualTime ? Math.abs(simMeanTime - actualTime).toFixed(1) : null;
+  const trackLabel = calibrationData.track || 'Selected circuit';
 
   return (
     <div className="card" style={{ borderColor: 'rgba(6, 182, 212, 0.3)', marginBottom: '1.5rem' }}>
       <div className="card-title" style={{ color: 'var(--strat-a)' }}>
         <Database size={18} />
-        FastF1 Real Data Calibration (2023 Bahrain Grand Prix)
+        FastF1 Real Data Calibration (2023 {trackLabel})
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginTop: '1rem' }}>
         <div className="stat-box">
           <div className="stat-label">Real Recorded Race Winner</div>
           <div className="stat-value" style={{ fontSize: '1.2rem' }}>{actualFormatted}</div>
-          <div className="stat-sub">{calibrationData.validation_actual_winner_driver}</div>
+          <div className="stat-sub">{calibrationData.validation_actual_winner_driver || 'FastF1 session data not available'}</div>
         </div>
 
         <div className="stat-box">
           <div className="stat-label">Monte Carlo Predicted Mean</div>
           <div className="stat-value" style={{ fontSize: '1.2rem', color: 'var(--strat-a)' }}>{simFormatted}</div>
-          <div className="stat-sub">{diffSeconds ? `Variance: ±${diffSeconds}s across 57 laps` : 'Run simulation to compare'}</div>
+          <div className="stat-sub">{diffSeconds ? `Variance: ±${diffSeconds}s across ${calibrationData.num_laps || 0} laps` : 'Run simulation to compare'}</div>
         </div>
 
         <div className="stat-box">
